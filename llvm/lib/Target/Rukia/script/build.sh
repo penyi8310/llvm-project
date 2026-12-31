@@ -19,7 +19,7 @@ cmake                                       \
   --build /root/LLVM_Build_Rukia            \
   --target llc clang opt FileCheck llvm-mc  \
            llvm-objdump llvm-readelf        \
-           count not llvm-config
+           count not llvm-config clang-format
 
 # After modify src code, run ninja under build directory
 # Example :
