@@ -63,6 +63,9 @@
 /* Define if the RISCV target is built in */
 #cmakedefine01 LLVM_HAS_RISCV_TARGET
 
+/* Define if the Rukia target is built in */
+#cmakedefine01 LLVM_HAS_RUKIA_TARGET
+
 /* Define if the Sparc target is built in */
 #cmakedefine01 LLVM_HAS_SPARC_TARGET
 

@@ -1,0 +1,7 @@
+## Check that clang lists Rukia as a registered target.
+
+REQUIRES: rukia-registered-target
+RUN: clang --print-targets | FileCheck %s
+
+CHECK: Registered Targets:
+CHECK: rukia - Rukia (32-bit, little endian)

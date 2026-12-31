@@ -120,6 +120,8 @@ StringRef Triple::getArchTypeName(ArchType Kind) {
     return "riscv32be";
   case riscv64be:
     return "riscv64be";
+  case rukia:
+    return "rukia";
   case shave:
     return "shave";
   case sparc:
@@ -403,6 +405,9 @@ StringRef Triple::getArchTypePrefix(ArchType Kind) {
   case riscv64be:
     return "riscv";
 
+  case rukia:
+    return "rukia";
+
   case ve:
     return "ve";
   case csky:
@@ -530,6 +535,7 @@ Triple::ArchType Triple::getArchTypeForLLVMName(StringRef Name) {
       .Case("riscv64", riscv64)
       .Case("riscv32be", riscv32be)
       .Case("riscv64be", riscv64be)
+      .Case("rukia", rukia)
       .Case("hexagon", hexagon)
       .Case("sparc", sparc)
       .Case("sparcel", sparcel)
@@ -684,6 +690,7 @@ Triple::ArchType Triple::parseArch(StringRef ArchName) {
           .Case("riscv64", Triple::riscv64)
           .Case("riscv32be", Triple::riscv32be)
           .Case("riscv64be", Triple::riscv64be)
+          .Case("rukia", Triple::rukia)
           .Case("hexagon", Triple::hexagon)
           .Cases({"s390x", "systemz"}, Triple::systemz)
           .Case("sparc", Triple::sparc)
@@ -1038,6 +1045,7 @@ static Triple::ObjectFormatType getDefaultFormat(const Triple &T) {
   case Triple::riscv64:
   case Triple::riscv32be:
   case Triple::riscv64be:
+  case Triple::rukia:
   case Triple::shave:
   case Triple::sparc:
   case Triple::sparcel:
@@ -1804,6 +1812,7 @@ unsigned Triple::getArchPointerBitWidth(llvm::Triple::ArchType Arch) {
   case llvm::Triple::renderscript32:
   case llvm::Triple::riscv32:
   case llvm::Triple::riscv32be:
+  case llvm::Triple::rukia:
   case llvm::Triple::shave:
   case llvm::Triple::sparc:
   case llvm::Triple::sparcel:
@@ -1915,6 +1924,7 @@ Triple Triple::get32BitArchVariant() const {
   case Triple::renderscript32:
   case Triple::riscv32:
   case Triple::riscv32be:
+  case Triple::rukia:
   case Triple::shave:
   case Triple::sparc:
   case Triple::sparcel:
@@ -2007,6 +2017,7 @@ Triple Triple::get64BitArchVariant() const {
   case Triple::m68k:
   case Triple::msp430:
   case Triple::r600:
+  case Triple::rukia:
   case Triple::shave:
   case Triple::sparcel:
   case Triple::tce:
@@ -2137,6 +2148,7 @@ Triple Triple::getBigEndianArchVariant() const {
   case Triple::r600:
   case Triple::renderscript32:
   case Triple::renderscript64:
+  case Triple::rukia:
   case Triple::shave:
   case Triple::spir64:
   case Triple::spir:
@@ -2281,6 +2293,7 @@ bool Triple::isLittleEndian() const {
   case Triple::renderscript64:
   case Triple::riscv32:
   case Triple::riscv64:
+  case Triple::rukia:
   case Triple::shave:
   case Triple::sparcel:
   case Triple::spir64:
@@ -2545,6 +2558,7 @@ ExceptionHandling Triple::getDefaultExceptionHandling() const {
   case Triple::lanai:
   case Triple::m68k:
   case Triple::msp430:
+  case Triple::rukia:
   case Triple::systemz:
   case Triple::xcore:
   case Triple::xtensa:
