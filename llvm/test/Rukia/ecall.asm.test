@@ -1,0 +1,5 @@
+# RUN: llvm-mc -arch=riscv32 -show-encoding %s | FileCheck %s
+# RUN: llvm-mc -arch=rukia -show-encoding %s | FileCheck %s
+
+# CHECK: [0x73,0x00,0x00,0x00]
+ecall

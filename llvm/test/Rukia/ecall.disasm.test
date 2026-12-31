@@ -1,0 +1,5 @@
+# RUN: llvm-mc -arch=riscv32 -disassemble %s | FileCheck %s
+# RUN: llvm-mc -arch=rukia -disassemble %s | FileCheck %s
+
+# CHECK: ecall
+[0x73,0x00,0x00,0x00]

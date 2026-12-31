@@ -16,7 +16,8 @@ Target &llvm::getTheRukiaTarget() {
   return TheRukiaTarget;
 }
 
-extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRukiaTargetInfo() {
+extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void
+LLVMInitializeRukiaTargetInfo() {
   RegisterTarget<Triple::rukia> X(getTheRukiaTarget(), "rukia",
                                   "Rukia (32-bit, little endian)", "Rukia");
 }

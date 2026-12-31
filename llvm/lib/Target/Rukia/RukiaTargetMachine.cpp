@@ -8,6 +8,6 @@
 
 #include "llvm/Support/Compiler.h"
 
-extern "C" LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRukiaTarget() {
+extern "C" LLVM_ABI LLVM_EXTERNAL_VISIBILITY void LLVMInitializeRukiaTarget() {
   // TODO: RegisterTargetMachine<RukiaTargetMachine> X(getTheRukiaTarget());
 }
