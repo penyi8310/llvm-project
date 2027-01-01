@@ -14,20 +14,13 @@ def X0 : Register<"x0">;
 
 def GPR : RegisterClass<"Rukia", [i32], 32, (add X0)>;
 
-def ECALL : Instruction {
-  let Namespace = "Rukia";
-  let Size = 4;
-
-  dag OutOperandList = (outs);
-  dag InOperandList = (ins);
-  let AsmString = "ecall";
-
-  bits<32> Inst = 0x00000073;
-}
+include "RukiaInstrInfo.td"
 
 defm : RemapAllTargetPseudoPointerOperands<GPR>;
 
-def RukiaInstrInfo : InstrInfo;
+def RukiaInstrInfo : InstrInfo {
+  let guessInstructionProperties = 0;
+}
 
 def RukiaAsmWriter : AsmWriter {
   int PassSubtarget = 1;
