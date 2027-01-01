@@ -21,3 +21,11 @@ void RukiaInstPrinter::printInst(const MCInst *MI, uint64_t Address,
   printInstruction(MI, Address, STI, O);
   printAnnotation(O, Annot);
 }
+
+void RukiaInstPrinter::printOperand(const MCInst *MI, unsigned OpNo,
+                                    const MCSubtargetInfo &STI,
+                                    raw_ostream &O) {
+  const MCOperand &MO = MI->getOperand(OpNo);
+  assert(MO.isReg() && "Only register operands are supported");
+  O << getRegisterName(MO.getReg(), Rukia::ABIRegAltName);
+}

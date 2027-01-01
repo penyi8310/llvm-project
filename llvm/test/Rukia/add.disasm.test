@@ -1,0 +1,8 @@
+# RUN: llvm-mc -arch=riscv32 -disassemble %s | FileCheck %s
+# RUN: llvm-mc -arch=rukia -disassemble %s | FileCheck %s
+
+# CHECK: add ra, sp, gp
+[0xb3,0x00,0x31,0x00]
+
+# CHECK: add t6, s0, zero
+[0xb3,0x0f,0x04,0x00]

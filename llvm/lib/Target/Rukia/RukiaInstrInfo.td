@@ -29,3 +29,21 @@ def ECALL : RukiaInst<(outs), (ins), "ecall", ""> {
   let mayLoad = 0;
   let mayStore = 0;
 }
+
+def ADD : RukiaInst<(outs GPR:$rd), (ins GPR:$rs1, GPR:$rs2),
+                    "add", "$rd, $rs1, $rs2"> {
+  bits<5> rs2;
+  bits<5> rs1;
+  bits<5> rd;
+
+  let Inst{31-25} = {0, 0, 0, 0, 0, 0, 0}; // funct7
+  let Inst{24-20} = rs2;
+  let Inst{19-15} = rs1;
+  let Inst{14-12} = {0, 0, 0};             // funct3
+  let Inst{11-7} = rd;
+  let Inst{6-0} = {0, 1, 1, 0, 0, 1, 1};   // opcode (OP)
+
+  let hasSideEffects = 0;
+  let mayLoad = 0;
+  let mayStore = 0;
+}

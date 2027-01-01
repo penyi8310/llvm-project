@@ -35,8 +35,7 @@ static MCInstrInfo *createRukiaMCInstrInfo() {
 
 static MCRegisterInfo *createRukiaMCRegisterInfo(const Triple &TT) {
   MCRegisterInfo *X = new MCRegisterInfo();
-  // TODO: Pass the return address register once it is defined.
-  InitRukiaMCRegisterInfo(X, /*RA=*/0);
+  InitRukiaMCRegisterInfo(X, /*RA=*/Rukia::GPR_X1);
   return X;
 }
 

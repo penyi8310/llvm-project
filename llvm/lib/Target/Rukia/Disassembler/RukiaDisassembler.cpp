@@ -48,6 +48,15 @@ LLVMInitializeRukiaDisassembler() {
                                          createRukiaDisassembler);
 }
 
+static DecodeStatus DecodeGPRRegisterClass(MCInst &Inst, uint32_t RegNo,
+                                           uint64_t Address,
+                                           const MCDisassembler *Decoder) {
+  if (RegNo >= 32)
+    return MCDisassembler::Fail;
+  Inst.addOperand(MCOperand::createReg(Rukia::GPR_X0 + RegNo));
+  return MCDisassembler::Success;
+}
+
 #include "RukiaGenDisassemblerTables.inc"
 
 DecodeStatus RukiaDisassembler::getInstruction(MCInst &MI, uint64_t &Size,

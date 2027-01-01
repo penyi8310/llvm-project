@@ -8,8 +8,10 @@
 
 #include "MCTargetDesc/RukiaMCTargetDesc.h"
 #include "llvm/MC/MCCodeEmitter.h"
+#include "llvm/MC/MCContext.h"
 #include "llvm/MC/MCInst.h"
 #include "llvm/MC/MCInstrInfo.h"
+#include "llvm/MC/MCRegisterInfo.h"
 #include "llvm/Support/EndianStream.h"
 
 using namespace llvm;
@@ -19,9 +21,11 @@ class RukiaMCCodeEmitter : public MCCodeEmitter {
   RukiaMCCodeEmitter(const RukiaMCCodeEmitter &) = delete;
   void operator=(const RukiaMCCodeEmitter &) = delete;
   MCInstrInfo const &MCII;
+  MCContext &Ctx;
 
 public:
-  RukiaMCCodeEmitter(MCInstrInfo const &MCII) : MCII(MCII) {}
+  RukiaMCCodeEmitter(MCInstrInfo const &MCII, MCContext &Ctx)
+      : MCII(MCII), Ctx(Ctx) {}
 
   ~RukiaMCCodeEmitter() override = default;
 
@@ -34,12 +38,18 @@ public:
   uint64_t getBinaryCodeForInstr(const MCInst &MI,
                                  SmallVectorImpl<MCFixup> &Fixups,
                                  const MCSubtargetInfo &STI) const;
+
+  /// Return the binary encoding of an operand. Called by the TableGen'erated
+  /// getBinaryCodeForInstr.
+  uint64_t getMachineOpValue(const MCInst &MI, const MCOperand &MO,
+                             SmallVectorImpl<MCFixup> &Fixups,
+                             const MCSubtargetInfo &STI) const;
 };
 } // end anonymous namespace
 
 MCCodeEmitter *llvm::createRukiaMCCodeEmitter(const MCInstrInfo &MCII,
                                               MCContext &Ctx) {
-  return new RukiaMCCodeEmitter(MCII);
+  return new RukiaMCCodeEmitter(MCII, Ctx);
 }
 
 void RukiaMCCodeEmitter::encodeInstruction(const MCInst &MI,
@@ -59,6 +69,14 @@ void RukiaMCCodeEmitter::encodeInstruction(const MCInst &MI,
     break;
   }
   }
+}
+
+uint64_t
+RukiaMCCodeEmitter::getMachineOpValue(const MCInst &MI, const MCOperand &MO,
+                                      SmallVectorImpl<MCFixup> &Fixups,
+                                      const MCSubtargetInfo &STI) const {
+  assert(MO.isReg() && "Only register operands are supported");
+  return Ctx.getRegisterInfo()->getEncodingValue(MO.getReg());
 }
 
 #include "RukiaGenMCCodeEmitter.inc"

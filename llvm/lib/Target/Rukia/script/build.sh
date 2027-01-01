@@ -22,6 +22,8 @@ cmake                                       \
            count not llvm-config clang-format
 
 # After modify src code, run ninja under build directory
+# If add new file (e.g. *.td), run "cmake ." under build directory first,
+# so that cmake can know the new file and ninja can track its changes
 # Example :
 #     cd /root/LLVM_Build_Rukia
 #     ninja clang

@@ -33,6 +33,7 @@ class RukiaAsmParser : public MCTargetAsmParser {
 
   bool parseInstruction(ParseInstructionInfo &Info, StringRef Name,
                         SMLoc NameLoc, OperandVector &Operands) override;
+  bool parseOperand(OperandVector &Operands);
 
 // Auto-generated instruction matching functions
 #define GET_ASSEMBLER_HEADER
@@ -53,15 +54,17 @@ struct RukiaOperand final : public MCParsedAsmOperand {
 
   enum class KindTy {
     Token,
+    Register,
   } Kind;
 
   SMLoc StartLoc, EndLoc;
   StringRef Tok;
+  MCRegister Reg;
 
   RukiaOperand(KindTy K) : Kind(K) {}
 
   bool isToken() const override { return Kind == KindTy::Token; }
-  bool isReg() const override { return false; }
+  bool isReg() const override { return Kind == KindTy::Register; }
   bool isImm() const override { return false; }
   bool isMem() const override { return false; }
 
@@ -71,7 +74,8 @@ struct RukiaOperand final : public MCParsedAsmOperand {
   SMLoc getEndLoc() const override { return EndLoc; }
 
   MCRegister getReg() const override {
-    llvm_unreachable("Invalid type access!");
+    assert(Kind == KindTy::Register && "Invalid type access!");
+    return Reg;
   }
 
   StringRef getToken() const {
@@ -84,6 +88,9 @@ struct RukiaOperand final : public MCParsedAsmOperand {
     case KindTy::Token:
       OS << "'" << getToken() << "'";
       break;
+    case KindTy::Register:
+      OS << "<register " << getReg().id() << ">";
+      break;
     }
   }
 
@@ -95,6 +102,15 @@ struct RukiaOperand final : public MCParsedAsmOperand {
     return Op;
   }
 
+  static std::unique_ptr<RukiaOperand> createReg(MCRegister Reg, SMLoc S,
+                                                 SMLoc E) {
+    auto Op = std::make_unique<RukiaOperand>(KindTy::Register);
+    Op->Reg = Reg;
+    Op->StartLoc = S;
+    Op->EndLoc = E;
+    return Op;
+  }
+
   // Used by the TableGen'erated matcher.
   void addRegOperands(MCInst &Inst, unsigned N) const {
     assert(N == 1 && "Invalid number of operands!");
@@ -103,6 +119,7 @@ struct RukiaOperand final : public MCParsedAsmOperand {
 };
 } // end anonymous namespace.
 
+#define GET_REGISTER_MATCHER
 #define GET_MATCHER_IMPLEMENTATION
 #include "RukiaGenAsmMatcher.inc"
 
@@ -124,6 +141,15 @@ bool RukiaAsmParser::matchAndEmitInstruction(SMLoc IDLoc, unsigned &Opcode,
     return false;
   case Match_MnemonicFail:
     return Error(IDLoc, "unrecognized instruction mnemonic");
+  case Match_InvalidOperand: {
+    SMLoc ErrorLoc = IDLoc;
+    if (ErrorInfo != ~0ULL) {
+      if (ErrorInfo >= Operands.size())
+        return Error(IDLoc, "too few operands for instruction");
+      ErrorLoc = Operands[ErrorInfo]->getStartLoc();
+    }
+    return Error(ErrorLoc, "invalid operand for instruction");
+  }
   }
 
   llvm_unreachable("Unknown match type detected!");
@@ -141,8 +167,26 @@ ParseStatus RukiaAsmParser::tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
   const AsmToken &Tok = getParser().getTok();
   StartLoc = Tok.getLoc();
   EndLoc = Tok.getEndLoc();
-  // TODO: Match register names once an instruction uses registers.
-  return ParseStatus::NoMatch;
+  if (Tok.isNot(AsmToken::Identifier))
+    return ParseStatus::NoMatch;
+
+  Reg = MatchRegisterName(Tok.getIdentifier());
+  if (!Reg)
+    Reg = MatchRegisterAltName(Tok.getIdentifier());
+  if (!Reg)
+    return ParseStatus::NoMatch;
+
+  getParser().Lex(); // Eat the register name.
+  return ParseStatus::Success;
+}
+
+bool RukiaAsmParser::parseOperand(OperandVector &Operands) {
+  MCRegister Reg;
+  SMLoc StartLoc, EndLoc;
+  if (parseRegister(Reg, StartLoc, EndLoc))
+    return true;
+  Operands.push_back(RukiaOperand::createReg(Reg, StartLoc, EndLoc));
+  return false;
 }
 
 bool RukiaAsmParser::parseInstruction(ParseInstructionInfo &Info,
@@ -150,6 +194,14 @@ bool RukiaAsmParser::parseInstruction(ParseInstructionInfo &Info,
                                       OperandVector &Operands) {
   // First operand is token for instruction
   Operands.push_back(RukiaOperand::createToken(Name, NameLoc));
+
+  // Parse a comma-separated list of operands, if there is any.
+  if (getLexer().isNot(AsmToken::EndOfStatement)) {
+    do {
+      if (parseOperand(Operands))
+        return true;
+    } while (getParser().parseOptionalToken(AsmToken::Comma));
+  }
 
   if (getParser().parseEOL("unexpected token")) {
     getParser().eatToEndOfStatement();

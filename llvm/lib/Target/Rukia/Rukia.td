@@ -8,12 +8,7 @@
 
 include "llvm/Target/Target.td"
 
-// TableGen requires at least one register and one register class.
-let Namespace = "Rukia" in
-def X0 : Register<"x0">;
-
-def GPR : RegisterClass<"Rukia", [i32], 32, (add X0)>;
-
+include "RukiaRegisterInfo.td"
 include "RukiaInstrInfo.td"
 
 defm : RemapAllTargetPseudoPointerOperands<GPR>;
@@ -22,11 +17,16 @@ def RukiaInstrInfo : InstrInfo {
   let guessInstructionProperties = 0;
 }
 
+def RukiaAsmParser : AsmParser {
+  let ShouldEmitMatchRegisterAltName = 1;
+}
+
 def RukiaAsmWriter : AsmWriter {
   int PassSubtarget = 1;
 }
 
 def Rukia : Target {
   let InstructionSet = RukiaInstrInfo;
+  let AssemblyParsers = [RukiaAsmParser];
   let AssemblyWriters = [RukiaAsmWriter];
 }
