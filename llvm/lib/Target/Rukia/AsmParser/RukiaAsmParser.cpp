@@ -8,6 +8,8 @@
 
 #include "MCTargetDesc/RukiaMCTargetDesc.h"
 #include "TargetInfo/RukiaTargetInfo.h"
+#include "llvm/MC/MCAsmInfo.h"
+#include "llvm/MC/MCExpr.h"
 #include "llvm/MC/MCInst.h"
 #include "llvm/MC/MCInstrInfo.h"
 #include "llvm/MC/MCParser/AsmLexer.h"
@@ -16,7 +18,9 @@
 #include "llvm/MC/MCStreamer.h"
 #include "llvm/MC/MCSubtargetInfo.h"
 #include "llvm/MC/TargetRegistry.h"
+#include "llvm/Support/Casting.h"
 #include "llvm/Support/Compiler.h"
+#include "llvm/Support/MathExtras.h"
 
 using namespace llvm;
 
@@ -55,18 +59,36 @@ struct RukiaOperand final : public MCParsedAsmOperand {
   enum class KindTy {
     Token,
     Register,
+    Immediate,
   } Kind;
 
   SMLoc StartLoc, EndLoc;
   StringRef Tok;
   MCRegister Reg;
+  const MCExpr *Imm = nullptr;
 
   RukiaOperand(KindTy K) : Kind(K) {}
 
   bool isToken() const override { return Kind == KindTy::Token; }
   bool isReg() const override { return Kind == KindTy::Register; }
-  bool isImm() const override { return false; }
+  bool isImm() const override { return Kind == KindTy::Immediate; }
   bool isMem() const override { return false; }
+
+  /// Called by the TableGen'erated matcher. Only constants are supported,
+  /// symbols need fixup/relocation support.
+  template <unsigned N> bool isSImm() const {
+    if (!isImm())
+      return false;
+    const auto *CE = dyn_cast<MCConstantExpr>(getImm());
+    return CE && isInt<N>(CE->getValue());
+  }
+
+  template <unsigned N> bool isUImm() const {
+    if (!isImm())
+      return false;
+    const auto *CE = dyn_cast<MCConstantExpr>(getImm());
+    return CE && isUInt<N>(CE->getValue());
+  }
 
   /// getStartLoc - Gets location of the first token of this operand
   SMLoc getStartLoc() const override { return StartLoc; }
@@ -76,6 +98,11 @@ struct RukiaOperand final : public MCParsedAsmOperand {
   MCRegister getReg() const override {
     assert(Kind == KindTy::Register && "Invalid type access!");
     return Reg;
+  }
+
+  const MCExpr *getImm() const {
+    assert(Kind == KindTy::Immediate && "Invalid type access!");
+    return Imm;
   }
 
   StringRef getToken() const {
@@ -90,6 +117,9 @@ struct RukiaOperand final : public MCParsedAsmOperand {
       break;
     case KindTy::Register:
       OS << "<register " << getReg().id() << ">";
+      break;
+    case KindTy::Immediate:
+      MAI.printExpr(OS, *getImm());
       break;
     }
   }
@@ -111,10 +141,27 @@ struct RukiaOperand final : public MCParsedAsmOperand {
     return Op;
   }
 
+  static std::unique_ptr<RukiaOperand> createImm(const MCExpr *Imm, SMLoc S,
+                                                 SMLoc E) {
+    auto Op = std::make_unique<RukiaOperand>(KindTy::Immediate);
+    Op->Imm = Imm;
+    Op->StartLoc = S;
+    Op->EndLoc = E;
+    return Op;
+  }
+
   // Used by the TableGen'erated matcher.
   void addRegOperands(MCInst &Inst, unsigned N) const {
     assert(N == 1 && "Invalid number of operands!");
     Inst.addOperand(MCOperand::createReg(getReg()));
+  }
+
+  void addImmOperands(MCInst &Inst, unsigned N) const {
+    // N is the number of MCInst operands to add, always 1 for an immediate.
+    assert(N == 1 && "Invalid number of operands!");
+    // isSImm()/isUImm() already guarantee that the expression is a constant.
+    Inst.addOperand(
+        MCOperand::createImm(cast<MCConstantExpr>(getImm())->getValue()));
   }
 };
 } // end anonymous namespace.
@@ -183,9 +230,18 @@ ParseStatus RukiaAsmParser::tryParseRegister(MCRegister &Reg, SMLoc &StartLoc,
 bool RukiaAsmParser::parseOperand(OperandVector &Operands) {
   MCRegister Reg;
   SMLoc StartLoc, EndLoc;
-  if (parseRegister(Reg, StartLoc, EndLoc))
+
+  // Try register first, otherwise "x1" would be parsed as a symbol expression.
+  if (tryParseRegister(Reg, StartLoc, EndLoc).isSuccess()) {
+    Operands.push_back(RukiaOperand::createReg(Reg, StartLoc, EndLoc));
+    return false;
+  }
+
+  // Not a register, parse it as an immediate expression.
+  const MCExpr *Expr;
+  if (getParser().parseExpression(Expr, EndLoc))
     return true;
-  Operands.push_back(RukiaOperand::createReg(Reg, StartLoc, EndLoc));
+  Operands.push_back(RukiaOperand::createImm(Expr, StartLoc, EndLoc));
   return false;
 }
 

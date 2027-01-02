@@ -1,0 +1,22 @@
+# RUN: llvm-mc -arch=riscv32 -show-encoding %s | FileCheck %s
+# RUN: llvm-mc -arch=rukia -show-encoding %s | FileCheck %s
+
+# CHECK: addi ra, sp, 1
+# CHECK-SAME: [0x93,0x00,0x11,0x00]
+addi x1, x2, 1
+
+# CHECK: addi ra, sp, -1
+# CHECK-SAME: [0x93,0x00,0xf1,0xff]
+addi ra, sp, -1
+
+# CHECK: addi t6, s0, 2047
+# CHECK-SAME: [0x93,0x0f,0xf4,0x7f]
+addi t6, fp, 2047
+
+# CHECK: addi a0, a1, -2048
+# CHECK-SAME: [0x13,0x85,0x05,0x80]
+addi a0, a1, -2048
+
+# CHECK: addi a0, a1, 20
+# CHECK-SAME: [0x13,0x85,0x45,0x01]
+addi a0, a1, 0x10+4

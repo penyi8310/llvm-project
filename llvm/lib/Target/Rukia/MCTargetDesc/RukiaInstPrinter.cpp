@@ -26,6 +26,11 @@ void RukiaInstPrinter::printOperand(const MCInst *MI, unsigned OpNo,
                                     const MCSubtargetInfo &STI,
                                     raw_ostream &O) {
   const MCOperand &MO = MI->getOperand(OpNo);
-  assert(MO.isReg() && "Only register operands are supported");
-  O << getRegisterName(MO.getReg(), Rukia::ABIRegAltName);
+  if (MO.isReg()) {
+    O << getRegisterName(MO.getReg(), Rukia::ABIRegAltName);
+    return;
+  }
+
+  assert(MO.isImm() && "Only register and immediate operands are supported");
+  O << formatImm(MO.getImm());
 }

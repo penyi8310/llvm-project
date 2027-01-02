@@ -47,3 +47,20 @@ def ADD : RukiaInst<(outs GPR:$rd), (ins GPR:$rs1, GPR:$rs2),
   let mayLoad = 0;
   let mayStore = 0;
 }
+
+def ADDI : RukiaInst<(outs GPR:$rd), (ins GPR:$rs1, simm12:$imm12),
+                     "addi", "$rd, $rs1, $imm12"> {
+  bits<12> imm12;
+  bits<5> rs1;
+  bits<5> rd;
+
+  let Inst{31-20} = imm12;
+  let Inst{19-15} = rs1;
+  let Inst{14-12} = {0, 0, 0};           // funct3
+  let Inst{11-7} = rd;
+  let Inst{6-0} = {0, 0, 1, 0, 0, 1, 1}; // opcode (OP-IMM)
+
+  let hasSideEffects = 0;
+  let mayLoad = 0;
+  let mayStore = 0;
+}

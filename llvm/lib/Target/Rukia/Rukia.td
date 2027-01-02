@@ -9,6 +9,7 @@
 include "llvm/Target/Target.td"
 
 include "RukiaRegisterInfo.td"
+include "RukiaImmOperandInfo.td"
 include "RukiaInstrInfo.td"
 
 defm : RemapAllTargetPseudoPointerOperands<GPR>;

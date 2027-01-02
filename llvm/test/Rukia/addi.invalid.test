@@ -1,0 +1,7 @@
+# RUN: not llvm-mc -arch=rukia %s 2>&1 | FileCheck %s
+
+# CHECK: :[[#@LINE+1]]:14: error: invalid operand for instruction
+addi a0, a1, 2048
+
+# CHECK: :[[#@LINE+1]]:14: error: invalid operand for instruction
+addi a0, a1, -2049

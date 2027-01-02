@@ -75,8 +75,11 @@ uint64_t
 RukiaMCCodeEmitter::getMachineOpValue(const MCInst &MI, const MCOperand &MO,
                                       SmallVectorImpl<MCFixup> &Fixups,
                                       const MCSubtargetInfo &STI) const {
-  assert(MO.isReg() && "Only register operands are supported");
-  return Ctx.getRegisterInfo()->getEncodingValue(MO.getReg());
+  if (MO.isReg())
+    return Ctx.getRegisterInfo()->getEncodingValue(MO.getReg());
+
+  assert(MO.isImm() && "Only register and immediate operands are supported");
+  return static_cast<uint64_t>(MO.getImm());
 }
 
 #include "RukiaGenMCCodeEmitter.inc"
